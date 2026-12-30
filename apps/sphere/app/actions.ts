@@ -6,6 +6,7 @@ import { communityCreateSchema } from '@campuz360/contracts';
 import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import { campusFail, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
 import { createCommunity, createPost, joinCommunity } from '../lib/sphere-mutations';
+import { leaveCommunity } from '../lib/sphere-membership';
 
 export async function createCommunityAction(formData: FormData) {
   return createCommunity(formData);
@@ -13,6 +14,10 @@ export async function createCommunityAction(formData: FormData) {
 
 export async function joinCommunityAction(formData: FormData) {
   return joinCommunity(formData);
+}
+
+export async function leaveCommunityAction(formData: FormData) {
+  return leaveCommunity(formData);
 }
 
 export async function decideJoinAction(formData: FormData) {

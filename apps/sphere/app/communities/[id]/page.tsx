@@ -2,28 +2,21 @@ import { redirect } from 'next/navigation';
 import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
-  Button,
   CampusDateStamp,
-  CampusToastForm,
-  ConfirmAction,
   EmptyState,
-  DialogFormFooter,
-  FormDrawer,
-  Input,
-  ItemCard,
-  Label,
   ListPagination,
   ListToolbar,
   ModuleChrome,
   PageIntro,
-  RichTextField,
   RichTextView,
   listRange,
   listTotalPages,
   parseListQuery,
 } from '@campuz360/ui';
-import { createPostAction, decideJoinAction } from '../../actions';
 import { CommunityPostCard, type CommunityPost } from '../../../components/CommunityPostCard';
+import { JoinRequestsSection, type PendingJoinRequest } from '../../../components/JoinRequestsSection';
+import { LeaveCommunityForm } from '../../../components/LeaveCommunityForm';
+import { NewPostDrawer } from '../../../components/NewPostDrawer';
 import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
 import { SPHERE_NAV } from '../../../lib/nav';
 
@@ -65,9 +58,10 @@ export default async function CommunityPage({
     .eq('user_id', user.id)
     .maybeSingle();
   const permissions = await getUserPermissions(user.id);
+  const isActiveMember = membership?.status === 'active';
   const canModerate =
     permissions.includes('sphere.moderate') ||
-    (membership?.role === 'moderator' && membership.status === 'active');
+    (membership?.role === 'moderator' && isActiveMember);
   const inbox = await loadCampusInboxPreview(user.id);
 
   return (
@@ -77,34 +71,12 @@ export default async function CommunityPage({
         title={community?.name ?? 'Community'}
         description="Read posts, join the conversation, and moderate membership requests."
         actions={
-          <FormDrawer
-            inline
-            label="New post"
-            description="Give the post a title, then write the update with formatted text."
-          >
-            <CampusToastForm
-              action={createPostAction}
-              className="space-y-4"
-              loading="Publishing post..."
-              success={{ title: 'Post published', description: 'The community feed is updated.' }}
-              error={{ title: 'Could not publish post', description: 'Please try again in a moment.' }}
-            >
-              <input type="hidden" name="communityId" value={id} />
-              <div className="space-y-1">
-                <Label htmlFor="post-title">Post title</Label>
-                <Input id="post-title" name="title" required />
-              </div>
-              <RichTextField name="body" label="Post content" required maxLength={5000} placeholder="Share an update" />
-              <DialogFormFooter
-                className="flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between"
-                primary={
-                  <Button type="submit" className="w-full sm:w-auto">
-                    Publish post
-                  </Button>
-                }
-              />
-            </CampusToastForm>
-          </FormDrawer>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            {isActiveMember ? (
+              <LeaveCommunityForm communityId={id} communityName={community?.name ?? 'Community'} />
+            ) : null}
+            <NewPostDrawer communityId={id} />
+          </div>
         }
       />
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[28px] border border-line bg-white p-5">
@@ -113,50 +85,17 @@ export default async function CommunityPage({
           <CampusDateStamp value={community.created_at} label="Created" />
         ) : null}
       </div>
-      {(pending ?? []).length ? (
-        <div className="mb-6 space-y-3">
-          <h2 className="text-lg font-extrabold">Join requests</h2>
-          {(pending ?? []).map((membership: { id: string; profiles?: { display_name?: string | null } | null }) => (
-            <ItemCard
-              key={membership.id}
-              accent="#0ea5a4"
-              eyebrow="Pending"
-              title={membership.profiles?.display_name ?? 'Member'}
-              actions={
-                <div className="flex items-center gap-2">
-                  <ConfirmAction
-                    action={decideJoinAction}
-                    fields={{ membershipId: membership.id, decision: 'approve' }}
-                    triggerLabel="Approve"
-                    triggerAriaLabel={`Approve ${membership.profiles?.display_name ?? 'member'}`}
-                    title="Approve join request"
-                    description="This lets the person into the community."
-                    subject={membership.profiles?.display_name ?? 'Member'}
-                    subjectMeta={community?.name ?? 'Community'}
-                    consequence="They become an active member and can read and post in this community."
-                    confirmLabel="Approve member"
-                  />
-                  <CampusToastForm
-                    action={decideJoinAction}
-                    loading="Updating join request..."
-                    success={{ title: 'Join request declined', description: 'The person stays outside this community.', tone: 'info' }}
-                    error={{ title: 'Could not update join request', description: 'Please try again in a moment.' }}
-                  >
-                    <input type="hidden" name="membershipId" value={membership.id} />
-                    <input type="hidden" name="decision" value="reject" />
-                    <Button type="submit" size="sm" variant="danger" aria-label={`Decline ${membership.profiles?.display_name ?? 'member'}`}>
-                      Decline
-                    </Button>
-                  </CampusToastForm>
-                </div>
-              }
-            />
-          ))}
-        </div>
-      ) : null}
+      <JoinRequestsSection
+        communityName={community?.name ?? 'Community'}
+        requests={(pending ?? []) as PendingJoinRequest[]}
+      />
       <ListToolbar action={`/sphere/communities/${id}`} pageSize={pageSize} totalCount={totalCount} noun="posts" />
       {!posts.length ? (
-        <EmptyState title="No posts yet" description="Publish the first update for this community." />
+        community?.is_private && !isActiveMember ? (
+          <EmptyState title="Private community" description="Join this community to view its posts." />
+        ) : (
+          <EmptyState title="No posts yet" description="Publish the first update for this community." />
+        )
       ) : (
         <div className="space-y-4">
           {posts.map((post) => (
