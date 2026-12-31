@@ -134,8 +134,14 @@ export default async function SphereHome({
         view={view}
         params={listParams}
         label="Communities view"
+        className="items-stretch sm:items-center"
         leading={
-          <Search label="Search communities" placeholder="Search communities" defaultValue={q}>
+          <Search
+            label="Search communities"
+            placeholder="Search communities"
+            defaultValue={q}
+            className="w-full sm:w-auto"
+          >
             <input type="hidden" name="pageSize" value={String(pageSize)} />
             {view === 'cards' ? <input type="hidden" name="view" value="cards" /> : null}
             <input type="hidden" name="sort" value={sort} />
@@ -175,7 +181,7 @@ export default async function SphereHome({
       {!communities?.length ? (
         <EmptyState title="No communities found" description="Create one or try a different search." />
       ) : view === 'cards' ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {(communities as CommunityRow[]).map((community) => (
             <ItemCard
               key={community.id}

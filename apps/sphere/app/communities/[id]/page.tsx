@@ -107,7 +107,7 @@ export default async function CommunityPage({
           </FormDrawer>
         }
       />
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[28px] border border-line bg-white p-5">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[28px] border border-line bg-card p-5">
         <RichTextView value={community?.description} className="min-w-0 flex-1 text-mut" />
         {community?.created_at ? (
           <CampusDateStamp value={community.created_at} label="Created" />
