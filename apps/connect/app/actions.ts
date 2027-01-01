@@ -1,15 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-
 import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
-import { campusFail, campusNowIso, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
+import { campusFail, campusNowIso, campusOk, richTextToPlain } from '@campuz360/ui';
+import { resolveAudienceRecipientIds } from '../lib/announcement-recipients';
 import {
   canPublishAnnouncement,
   mapConnectWriteError,
   validateAnnouncementInput,
 } from '../lib/announcements';
-import { announcementSchema } from '@campuz360/contracts';
+import { parsePreferencesForm } from '../lib/preferences';
 
 export async function publishAnnouncementAction(formData: FormData) {
   const user = await getUser();
@@ -30,10 +30,10 @@ export async function publishAnnouncementAction(formData: FormData) {
   });
   if (error) return mapConnectWriteError(error, 'publish');
 
-  const { data: profiles } = await supabase.from('profiles').select('id').eq('is_active', true).limit(200);
-  for (const p of profiles ?? []) {
+  const recipientIds = await resolveAudienceRecipientIds(supabase, validated.data.audience, user.id);
+  for (const recipientId of recipientIds) {
     await supabase.rpc('create_notification', {
-      p_user_id: p.id,
+      p_user_id: recipientId,
       p_title: validated.data.title,
       p_message: richTextToPlain(validated.data.content).slice(0, 180),
       p_link: '/connect',
@@ -118,15 +118,12 @@ export async function savePrefsAction(formData: FormData) {
   const supabase = await createClient();
   const payload = {
     user_id: user.id,
-    email_workflow: formData.get('email_workflow') === 'on',
-    email_announcements: formData.get('email_announcements') === 'on',
-    email_events: formData.get('email_events') === 'on',
-    inapp_workflow: formData.get('inapp_workflow') === 'on',
-    inapp_announcements: formData.get('inapp_announcements') === 'on',
-    inapp_events: formData.get('inapp_events') === 'on',
+    ...parsePreferencesForm(formData),
     updated_at: campusNowIso(),
   };
-  const { error } = await supabase.from('connect_preferences').upsert(payload);
+  const { error } = await supabase
+    .from('connect_preferences')
+    .upsert(payload, { onConflict: 'user_id' });
   if (error) return mapConnectWriteError(error, 'prefs');
   revalidatePath('/connect/settings');
   return campusOk('Preferences saved', { description: 'Your campus notification channels are updated.' });

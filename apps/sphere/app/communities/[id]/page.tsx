@@ -13,12 +13,12 @@ import {
   listTotalPages,
   parseListQuery,
 } from '@campuz360/ui';
-import { CommunityPostCard, type CommunityPost } from '../../../components/CommunityPostCard';
-import { JoinRequestsSection, type PendingJoinRequest } from '../../../components/JoinRequestsSection';
-import { LeaveCommunityForm } from '../../../components/LeaveCommunityForm';
-import { NewPostDrawer } from '../../../components/NewPostDrawer';
-import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
-import { SPHERE_NAV } from '../../../lib/nav';
+import { CommunityPostCard, type CommunityPost } from '@/components/CommunityPostCard';
+import { JoinRequestsSection, type PendingJoinRequest } from '@/components/JoinRequestsSection';
+import { LeaveCommunityForm } from '@/components/LeaveCommunityForm';
+import { NewPostDrawer } from '@/components/NewPostDrawer';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { SPHERE_NAV } from '@/lib/nav';
 
 export default async function CommunityPage({
   params,
