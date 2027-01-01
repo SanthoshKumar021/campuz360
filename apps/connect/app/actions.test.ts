@@ -122,20 +122,33 @@ describe('savePrefsAction', () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it('upserts with server user_id and revalidates /connect/settings', async () => {
+  it('upserts with server user_id, ignores spoofed ids, uses onConflict user_id, and revalidates', async () => {
     const upsert = vi.fn().mockResolvedValue({ error: null });
     mocks.createClient.mockResolvedValue({ from: () => ({ upsert }) });
 
     const result = await savePrefsAction(
-      makeForm({ email_workflow: 'on', inapp_announcements: 'on', userId: 'spoofed-id' }),
+      makeForm({
+        user_id: 'victim-999',
+        userId: 'spoofed-id',
+        email_workflow: 'on',
+        email_announcements: 'on',
+        email_events: 'on',
+        inapp_workflow: 'on',
+        inapp_events: 'on',
+      }),
     );
     expect(upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         user_id: 'user-1',
         email_workflow: true,
-        email_announcements: false,
-        inapp_announcements: true,
+        email_announcements: true,
+        email_events: true,
+        inapp_workflow: true,
+        inapp_announcements: false,
+        inapp_events: true,
+        updated_at: expect.any(String),
       }),
+      { onConflict: 'user_id' },
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/connect/settings');
     expect(result).toMatchObject({ ok: true, title: 'Preferences saved' });

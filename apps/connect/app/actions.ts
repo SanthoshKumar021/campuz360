@@ -9,6 +9,7 @@ import {
   mapConnectWriteError,
   validateAnnouncementInput,
 } from '../lib/announcements';
+import { parsePreferencesForm } from '../lib/preferences';
 
 export async function publishAnnouncementAction(formData: FormData) {
   const user = await getUser();
@@ -117,15 +118,12 @@ export async function savePrefsAction(formData: FormData) {
   const supabase = await createClient();
   const payload = {
     user_id: user.id,
-    email_workflow: formData.get('email_workflow') === 'on',
-    email_announcements: formData.get('email_announcements') === 'on',
-    email_events: formData.get('email_events') === 'on',
-    inapp_workflow: formData.get('inapp_workflow') === 'on',
-    inapp_announcements: formData.get('inapp_announcements') === 'on',
-    inapp_events: formData.get('inapp_events') === 'on',
+    ...parsePreferencesForm(formData),
     updated_at: campusNowIso(),
   };
-  const { error } = await supabase.from('connect_preferences').upsert(payload);
+  const { error } = await supabase
+    .from('connect_preferences')
+    .upsert(payload, { onConflict: 'user_id' });
   if (error) return mapConnectWriteError(error, 'prefs');
   revalidatePath('/connect/settings');
   return campusOk('Preferences saved', { description: 'Your campus notification channels are updated.' });
